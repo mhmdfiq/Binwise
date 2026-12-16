@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binwise · Smart Dustbin</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/mqtt.min.js"></script><script defer src="script.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand"><span data-icon="brand"></span>Binwise</div>
+<nav><button class="active" id="overview">Overview</button><button id="history">History</button></nav>
+<button id="connect"><span data-icon="wifi"></span><span id="connection">Connect MQTT</span></button>
+</div></header>
+<main class="wrap">
+<div class="row title"><div><div class="row start"><h1 id="heading">Smart Dustbin</h1><span class="badge" id="mode">Demo data</span></div>
+<div class="meta">Station 01 <i></i> ESP32 <i></i> <span id="stamp"></span></div></div>
+<button id="export"><span data-icon="download"></span>Export CSV</button></div>
+<div id="banner" role="status" hidden></div>
+<div id="home">
+<div class="grid">
+<article class="hero">
+<div class="details"><div class="caption"><span data-icon="layers"></span>Fill level</div>
+<div class="big"><span id="fill">—</span><small>%</small></div>
+<span id="condition" class="badge"></span>
+<div class="limit">Full threshold <b id="limit">—</b></div></div>
+<svg class="tank" viewBox="0 0 200 224" aria-label="Fill level illustration" role="img">
+<defs>
+<linearGradient id="glass"><stop stop-color="#e5f5ff" stop-opacity=".46"/><stop offset=".46" stop-color="#bbccff" stop-opacity=".14"/><stop offset="1" stop-color="#cadfff" stop-opacity=".4"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#9bfbe4"/><stop offset="1" stop-color="#43cfc6"/></linearGradient>
+<clipPath id="inside"><path d="M36 44H163L150 188Q149 198 140 198H59Q50 198 49 188Z"/></clipPath>
+</defs>
+<ellipse cx="100" cy="207" rx="68" ry="6" fill="#182b8b" opacity=".27"/>
+<g fill="#c5d5ff"><rect x="57" y="191" width="14" height="16" rx="5"/><rect x="128" y="191" width="14" height="16" rx="5"/></g>
+<g clip-path="url(#inside)"><rect x="30" y="44" width="140" height="155" fill="url(#glass)"/>
+<g id="fluid"><path d="M20 0Q56 -10 96 0T180 0V170H20Z" fill="#c9fff9"/><path d="M20 1Q57 15 100 3T180 4V170H20Z" fill="url(#water)"/></g>
+<path d="M68 68L74 175M100 68V175M132 68L126 175" stroke="white" stroke-width="7" stroke-linecap="round" opacity=".36"/></g>
+<path d="M36 44H163L150 188Q149 198 140 198H59Q50 198 49 188Z" stroke="#ebf4ff" stroke-width="2" fill="none"/>
+<g id="cover"><path d="M76 28V20Q76 15 81 15H119Q124 15 124 20V28" fill="none" stroke="#dceaff" stroke-width="7"/>
+<rect x="24" y="28" width="152" height="15" rx="6" fill="#f5f9ff"/><path d="M30 41H170" stroke="#bdcbff" stroke-width="4" stroke-linecap="round"/></g>
+<path id="mark" d="M25 0H174" stroke="white" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M180 46h11M180 84h6M180 122h11M180 160h6M180 198h11" stroke="#bbd0ff" stroke-width="2" stroke-linecap="round"/>
+</svg></article>
+<article class="metric"><div class="caption"><span data-icon="weight"></span>Waste weight</div><strong id="kg">—</strong><small>Load cell · HX711</small></article>
+<article class="metric"><div class="caption"><span data-icon="distance"></span>Distance</div><strong id="cm">—</strong><small>Ultrasonic sensor</small></article>
+<article class="metric"><div class="caption"><span data-icon="lid"></span>Lid command</div><strong id="lid">—</strong><small>Auto-close after 3 s</small></article>
+<article class="metric"><div class="caption"><span data-icon="tilt"></span>Tilt sensor</div><strong id="tilt">—</strong><small>Position & vibration</small></article>
+</div>
+<div class="bottom">
+<article class="chart">
+<div class="row"><h2>Sensor trends</h2><div class="switch"><button class="active" id="byFill">Fill level</button><button id="byKg">Weight</button></div></div>
+<div class="row sub"><span id="samples"></span><select id="range" aria-label="History range"><option value="900">Last 15 min</option><option value="3600">Last hour</option><option value="86400">Last 24 h</option></select></div>
+<div class="graph"><canvas id="plot" aria-label="Recent measurements"></canvas><output id="tip" hidden></output></div>
+</article>
+<article class="controls"><h2>Device controls</h2>
+<div class="line"><span>RGB indicator</span><b><i id="dot"></i><span id="led"></span></b></div>
+<div class="line"><span>Buzzer</span><b id="alarm"></b></div>
+<form id="setLimit"><label for="value">Full threshold (%)</label><div class="row"><input type="number" id="value" value="90" min="10" max="100" required><button class="primary" id="apply">Apply</button></div></form>
+<small id="response" aria-live="polite"></small>
+</article></div>
+<details><summary>Calibration readings</summary><p id="calibration"></p></details>
+</div>
+<article id="log" hidden>
+<div class="row"><h2>Reading history</h2><select id="filter" aria-label="Filter readings"><option value="">All readings</option><option value="alert">Alerts only</option></select></div>
+<p id="scope"></p><div class="scroll"><table><thead><tr><th>Local time</th><th>Fill</th><th>Weight</th><th>Distance</th><th>Lid</th><th>Limit</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row"><button id="prev">Newer</button><small id="page"></small><button id="next">Older</button></div></article>
+<footer class="row"><span>BERV3415 · IoT Project Planning</span><span id="storage"></span></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2>MQTT connection</h2><button id="close" aria-label="Close">✕</button></div>
+<form id="login"><label for="host">EMQX address</label><input required id="host" placeholder="your-deployment.emqxsl.com" autocapitalize="none" spellcheck="false">
+<small>Secure WebSocket · Port 8084 · /mqtt</small>
+<label for="user">MQTT username</label><input id="user" value="dashboard_dustbin" autocomplete="username" required>
+<label for="pass">MQTT password</label><input id="pass" type="password" autocomplete="off" required>
+<p>Use your dashboard credentials. The app keeps the password in memory only.</p>
+<button class="primary">Connect</button></form>
+<p id="notice" role="status"></p><button id="demo">Use demo data</button></dialog>
+</body></html>
